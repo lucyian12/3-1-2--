@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>学生选科 - 校园云助手</title>
+    <!-- Vant CSS -->
+    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@4/lib/index.css" />
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Vant JS -->
+    <script src="https://fastly.jsdelivr.net/npm/vant@4/lib/vant.min.js"></script>
+    <style>
+        body { background-color: #f7f8fa; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        .container { padding-bottom: calc(80px + constant(safe-area-inset-bottom)); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+        .selection-card { margin: 16px; border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+        .selection-header { padding: 20px; border-bottom: 1px solid #f2f3f5; }
+        .selection-title { font-size: 18px; font-weight: 600; color: #323233; margin-bottom: 8px; line-height: 1.4; }
+        .selection-info { font-size: 13px; color: #646566; line-height: 1.6; display: flex; align-items: center; }
+        .selection-info .van-icon { margin-right: 6px; font-size: 14px; }
+        .selection-content { padding: 20px; }
+        .subject-group { margin-bottom: 24px; }
+        .group-title { font-size: 15px; font-weight: 600; color: #323233; margin-bottom: 16px; display: flex; align-items: center; }
+        .group-title::before { content: ""; width: 4px; height: 16px; background: #1989fa; border-radius: 2px; margin-right: 8px; }
+        .subject-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .subject-item-box { 
+            position: relative;
+            background: #f7f8fa; 
+            padding: 12px; 
+            border-radius: 12px; 
+            border: 1.5px solid transparent;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+        }
+        .subject-item-box.is-checked {
+            background: #eef7fe;
+            border-color: #1989fa;
+        }
+        .subject-item-box .van-radio, .subject-item-box .van-checkbox {
+            width: 100%;
+            justify-content: center;
+        }
+        .fixed-bottom { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            right: 0; 
+            padding: 12px 16px; 
+            padding-bottom: calc(12px + constant(safe-area-inset-bottom)); 
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05); 
+            z-index: 100;
+        }
+        .desc-box {
+            margin-top: 12px;
+            background: #fffbe6;
+            color: #ed6a0c;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.6;
+            border: 1px solid rgba(237, 106, 12, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 导航栏 -->
+        <van-nav-bar title="选科详情" left-arrow @click-left="onBack" fixed placeholder></van-nav-bar>
+
+        <div class="container" v-if="currentTask">
+            <div class="selection-card">
+                <div class="selection-header">
+                    <div class="selection-title">{{ currentTask.name }}</div>
+                    <div class="selection-info">
+                        <van-icon name="clock-o" /> 截止时间：{{ currentTask.endTime }}
+                    </div>
+                    <div class="desc-box">
+                        <van-icon name="info-o" /> {{ currentTask.description }}
+                    </div>
+                </div>
+                <div class="selection-content">
+                    <!-- 必选科目 -->
+                    <div class="subject-group">
+                        <div class="group-title">首选科目 (2选1)</div>
+                        <van-radio-group v-model="form.must" class="subject-grid">
+                            <div class="subject-item-box" :class="{ 'is-checked': form.must === '物理' }" @click="form.must = '物理'">
+                                <van-radio name="物理">物理</van-radio>
+                            </div>
+                            <div class="subject-item-box" :class="{ 'is-checked': form.must === '历史' }" @click="form.must = '历史'">
+                                <van-radio name="历史">历史</van-radio>
+                            </div>
+                        </van-radio-group>
+                    </div>
+
+                    <!-- 任选科目 -->
+                    <div class="subject-group">
+                        <div class="group-title">再选科目 (4选2)</div>
+                        <van-checkbox-group v-model="form.optional" :max="2" class="subject-grid">
+                            <div class="subject-item-box" :class="{ 'is-checked': form.optional.includes('化学') }" @click="toggleCheckbox('化学')">
+                                <van-checkbox name="化学">化学</van-checkbox>
+                            </div>
+                            <div class="subject-item-box" :class="{ 'is-checked': form.optional.includes('生物') }" @click="toggleCheckbox('生物')">
+                                <van-checkbox name="生物">生物</van-checkbox>
+                            </div>
+                            <div class="subject-item-box" :class="{ 'is-checked': form.optional.includes('地理') }" @click="toggleCheckbox('地理')">
+                                <van-checkbox name="地理">地理</van-checkbox>
+                            </div>
+                            <div class="subject-item-box" :class="{ 'is-checked': form.optional.includes('政治') }" @click="toggleCheckbox('政治')">
+                                <van-checkbox name="政治">政治</van-checkbox>
+                            </div>
+                        </van-checkbox-group>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fixed-bottom">
+                <van-button type="primary" block round @click="submitSelection">提交选科</van-button>
+            </div>
+        </div>
+        <van-empty v-else description="任务加载中..." />
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted } = Vue;
+        const { showToast, showDialog } = vant;
+
+        createApp({
+            setup() {
+                const currentTask = ref(null);
+                const selectionList = [
+                    {
+                        id: 1,
+                        name: '2025级高一年级期末正式选科',
+                        semester: '2025-2026学年 第二学期',
+                        status: '进行中',
+                        startTime: '2026-03-30 00:00',
+                        endTime: '2026-04-10 23:59',
+                        description: '本次为2025级学生正式选科，选定后将作为分班依据，请务必慎重。',
+                        mySelection: ['物理', '化学', '生物']
+                    },
+                    {
+                        id: 2,
+                        name: '2025级高一年级模拟选科',
+                        semester: '2025-2026学年 第二学期',
+                        status: '已结束',
+                        startTime: '2026-02-20 00:00',
+                        endTime: '2026-02-28 23:59',
+                        description: '本次为预选科，仅供参考。',
+                        mySelection: ['历史', '地理', '政治']
+                    }
+                ];
+
+                const form = reactive({
+                    must: '',
+                    optional: []
+                });
+
+                onMounted(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    const id = params.get('id');
+                    if (id) {
+                        const task = selectionList.find(t => t.id == id);
+                        if (task) {
+                            currentTask.value = task;
+                            form.must = task.mySelection ? task.mySelection.find(s => ['物理', '历史'].includes(s)) : '';
+                            form.optional = task.mySelection ? task.mySelection.filter(s => !['物理', '历史'].includes(s)) : [];
+                        } else {
+                            showToast('未找到对应任务');
+                            setTimeout(onBack, 1500);
+                        }
+                    } else {
+                        onBack();
+                    }
+                });
+
+                const toggleCheckbox = (name) => {
+                    const index = form.optional.indexOf(name);
+                    if (index > -1) {
+                        form.optional.splice(index, 1);
+                    } else {
+                        if (form.optional.length < 2) {
+                            form.optional.push(name);
+                        } else {
+                            showToast('最多选择两门再选科目');
+                        }
+                    }
+                };
+
+                const onBack = () => {
+                    window.location.href = 'student_task_list.html';
+                };
+
+                const submitSelection = () => {
+                    if (!form.must) {
+                        showToast('请选择必选科目');
+                        return;
+                    }
+                    if (form.optional.length !== 2) {
+                        showToast('请选择两门任选科目');
+                        return;
+                    }
+
+                    showDialog({
+                        title: '确认提交',
+                        message: `您选择的组合是：${form.must} + ${form.optional.join(' + ')}\n提交后在结束时间前仍可修改。`,
+                        showCancelButton: true
+                    }).then(() => {
+                        showToast({ type: 'success', message: '提交成功' });
+                        setTimeout(onBack, 1500);
+                    }).catch(() => {});
+                };
+
+                return {
+                    currentTask,
+                    form,
+                    toggleCheckbox,
+                    onBack,
+                    submitSelection
+                };
+            }
+        }).use(vant).mount('#app');
+    </script>
+</body>
+</html>

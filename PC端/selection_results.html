@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选科结果 - 校园云助手</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/element-plus/dist/locale/zh-cn.js"></script>
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f5f7fa; }
+        .app-container { display: flex; height: 100vh; }
+        .sidebar { width: 220px; background-color: #304156; color: white; }
+        .sidebar-header { padding: 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid #1f2d3d; text-align: center; }
+        .main-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+        .page-header { background: white; padding: 16px 24px; border-bottom: 1px solid #e4e7ed; display: flex; align-items: center; flex-shrink: 0; }
+        .page-header-title { margin: 0; font-size: 18px; font-weight: 600; color: #303133; }
+        .content-body { padding: 20px; flex: 1; }
+        .stat-card { background: white; padding: 20px; border-radius: 4px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .table-container { background: white; padding: 20px; border-radius: 4px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05); }
+        .card-title { font-size: 16px; font-weight: bold; margin-bottom: 20px; border-left: 4px solid #409EFF; padding-left: 10px; }
+        .combination-tag { margin-right: 5px; margin-bottom: 5px; }
+        .el-menu { border-right: none; }
+
+        /* 顶部汇总信息样式 */
+        .summary-title-area { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+        .summary-meta { display: flex; align-items: center; gap: 20px; font-size: 13px; color: #909399; }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: #67c23a; margin-right: 5px; }
+        .status-text { color: #67c23a; font-weight: bold; }
+
+        .summary-card-row { margin-bottom: 30px; }
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+        .summary-card:hover { transform: translateY(-5px); }
+        .summary-card-label { font-size: 14px; color: #909399; margin-bottom: 15px; }
+        .summary-card-value { font-size: 32px; font-weight: bold; color: #303133; }
+        .summary-card-sub { font-size: 13px; color: #909399; margin-top: 10px; }
+        .summary-card-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .icon-blue { background-color: #ecf5ff; color: #409EFF; }
+        .icon-green { background-color: #f0f9eb; color: #67c23a; }
+        .icon-orange { background-color: #fdf6ec; color: #e6a23c; }
+        
+        .progress-bar-container { width: 100px; height: 6px; background-color: #ebeef5; border-radius: 3px; margin-top: 15px; position: relative; }
+        .progress-bar-fill { height: 100%; background-color: #67c23a; border-radius: 3px; }
+        .progress-text { font-size: 12px; color: #67c23a; margin-left: 10px; font-weight: bold; }
+
+        /* 学生列表项样式 */
+        .student-list { margin-top: 20px; }
+        .student-list-header {
+            background: #f8f9fb;
+            border: 1px solid #ebeef5;
+            border-radius: 6px 6px 0 0;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #909399;
+            font-weight: bold;
+        }
+        .student-item {
+            background: #fff;
+            border: 1px solid #ebeef5;
+            border-top: none;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s;
+        }
+        .student-item:last-child {
+            border-radius: 0 0 6px 6px;
+        }
+        .student-item:hover {
+            background-color: #f5f7fa;
+            transform: translateX(2px);
+        }
+        .student-info-main {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            gap: 20px;
+        }
+        .info-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .info-cell-value {
+            font-size: 13px;
+            color: #303133;
+            font-weight: 500;
+        }
+        .combination-tag-list {
+            display: flex;
+            gap: 6px;
+        }
+        .student-actions {
+            margin-left: 20px;
+            width: 120px;
+            text-align: right;
+        }
+
+        /* 选中卡片样式 */
+        .stat-card-active {
+            border: 2px solid #409EFF !important;
+            background-color: #ecf5ff !important;
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(64, 158, 255, 0.2) !important;
+        }
+        .stat-card-item {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        /* 自定义弹窗样式 */
+        .custom-modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+        .custom-modal-container {
+            width: 500px;
+            max-width: 90%;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+        }
+        .custom-modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f2f3f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+        .custom-modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+        }
+        .custom-modal-close {
+            cursor: pointer;
+            font-size: 24px;
+            color: #909399;
+            line-height: 1;
+            padding: 4px;
+            transition: color 0.2s;
+            user-select: none;
+            font-family: Arial, sans-serif;
+        }
+        .custom-modal-close:hover {
+            color: #409EFF;
+        }
+        .custom-modal-content {
+            padding: 24px 20px;
+            font-size: 14px;
+            color: #606266;
+            line-height: 1.8;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .custom-modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #f2f3f5;
+            text-align: right;
+            background: #f8f9fb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="sidebar-header">校园云助手</div>
+                <el-menu background-color="#304156" text-color="#bfcbd9" active-text-color="#409EFF" default-active="1">
+                    <el-menu-item index="1" @click="goBack">
+                        <el-icon><document /></el-icon>
+                        <span>选科管理</span>
+                    </el-menu-item>
+                </el-menu>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="main-content">
+                <div class="page-header">
+                    <el-button @click="goBack" icon="ArrowLeft" circle style="margin-right: 15px;"></el-button>
+                    <div class="summary-title-area">
+                        <h2 class="page-header-title">{{ selectionName }}</h2>
+                        <div class="summary-meta">
+                            <span><span class="status-dot"></span><span class="status-text">进行中</span></span>
+                            <span>选科时间：2025-09-01 00:00 至 2025-09-07 23:59</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-body">
+                <!-- 顶部汇总统计卡片 -->
+                <el-row :gutter="20" class="summary-card-row">
+                    <el-col :span="6">
+                        <div class="summary-card">
+                            <div class="summary-card-label">总学生数</div>
+                            <div class="summary-card-value">862</div>
+                            <div class="summary-card-sub">高一年级共18个班</div>
+                        </div>
+                    </el-col>
+                    <el-col :span="6">
+                        <div class="summary-card">
+                            <div class="summary-card-label">已完成选科</div>
+                            <div class="summary-card-value">628</div>
+                            <div style="display: flex; align-items: center;">
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" style="width: 72.8%;"></div>
+                                </div>
+                                <span class="progress-text">72.8%</span>
+                            </div>
+                        </div>
+                    </el-col>
+                    <el-col :span="6">
+                        <div class="summary-card">
+                            <div class="summary-card-label">首选物理人数</div>
+                            <div class="summary-card-value">476</div>
+                            <div class="summary-card-sub">占已选人数的75.8%</div>
+                        </div>
+                    </el-col>
+                    <el-col :span="6">
+                        <div class="summary-card">
+                            <div class="summary-card-label">首选历史人数</div>
+                            <div class="summary-card-value">152</div>
+                            <div class="summary-card-sub">占已选人数的24.2%</div>
+                        </div>
+                    </el-col>
+                </el-row>
+
+                <!-- 统计概览 -->
+                <div class="stat-card">
+                    <div class="card-title">选科组合人数统计 <span style="font-weight: normal; font-size: 13px; color: #909399; margin-left: 10px;">(点击下方卡片可快速筛选学生名单)</span></div>
+                    <el-row :gutter="20">
+                        <el-col :span="6" v-for="stat in statistics" :key="stat.combination">
+                            <el-card 
+                                shadow="hover" 
+                                class="stat-card-item"
+                                :class="{ 'stat-card-active': studentQuery.combination === stat.combination }"
+                                @click="toggleStatFilter(stat.combination)"
+                                style="text-align: center; margin-bottom: 20px;"
+                            >
+                                <div style="font-size: 14px; color: #909399; margin-bottom: 10px;">{{ stat.combination }}</div>
+                                <div style="font-size: 24px; font-weight: bold; color: #409EFF;">{{ stat.count }} <span style="font-size: 14px; font-weight: normal; color: #606266;">人</span></div>
+                            </el-card>
+                        </el-col>
+                    </el-row>
+                </div>
+
+            <!-- 学生名单查询 -->
+            <div class="table-container">
+                <div class="card-title">学生选科名单</div>
+                <div style="margin-bottom: 20px;">
+                    <el-form :inline="true" :model="studentQuery">
+                        <el-form-item label="班级">
+                            <el-select v-model="studentQuery.className" placeholder="如：高一(1)班" clearable style="width: 150px;">
+                                <el-option label="高一(1)班" value="1" />
+                                <el-option label="高一(2)班" value="2" />
+                                <el-option label="高一(3)班" value="3" />
+                                <el-option label="高一(4)班" value="4" />
+                                <el-option label="高一(5)班" value="5" />
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item label="组合">
+                            <el-select v-model="studentQuery.combination" placeholder="选择选科组合" clearable style="width: 200px;">
+                                <el-option v-for="stat in statistics" :key="stat.combination" :label="stat.combination" :value="stat.combination" />
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item label="姓名/学号">
+                            <el-input v-model="studentQuery.keyword" placeholder="如：张三 或 20250101" clearable style="width: 200px;" />
+                        </el-form-item>
+                        <el-form-item>
+                            <el-button type="primary" @click="handleQuery">查询</el-button>
+                            <el-button type="primary" plain @click="resetQuery">重置条件</el-button>
+                            <el-button type="success" @click="handleExport">导出表格数据</el-button>
+                            <el-button type="warning" :disabled="selectedStudents.length === 0" @click="handleBatchAdjust">批量调整选科</el-button>
+                        </el-form-item>
+                    </el-form>
+                </div>
+
+                <div class="student-list" v-if="filteredStudentList.length > 0">
+                    <!-- 统一表头 -->
+                    <div class="student-list-header">
+                        <div style="width: 40px; display: flex; align-items: center; justify-content: center; margin-right: 10px;">
+                            <el-checkbox :model-value="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAll" />
+                        </div>
+                        <div class="student-info-main">
+                            <div style="width: 140px;">学号</div>
+                            <div style="width: 100px;">姓名</div>
+                            <div style="width: 120px;">班级</div>
+                            <div style="flex: 1;">选科组合</div>
+                            <div style="width: 160px;">选科时间</div>
+                        </div>
+                        <div class="student-actions">操作</div>
+                    </div>
+                    <!-- 列表项 -->
+                    <div v-for="student in currentPageData" :key="student.studentId" class="student-item">
+                        <div style="width: 40px; display: flex; align-items: center; justify-content: center; margin-right: 10px;">
+                            <el-checkbox v-model="selectedStudents" :label="student.studentId" @change="() => {}"><span></span></el-checkbox>
+                        </div>
+                        <div class="student-info-main">
+                            <div class="info-cell" style="width: 140px;">
+                                <div class="info-cell-value">{{ student.studentId }}</div>
+                            </div>
+                            <div class="info-cell" style="width: 100px;">
+                                <div class="info-cell-value">{{ student.name }}</div>
+                            </div>
+                            <div class="info-cell" style="width: 120px;">
+                                <div class="info-cell-value">{{ student.className }}</div>
+                            </div>
+                            <div class="info-cell" style="flex: 1;">
+                                <div class="combination-tag-list">
+                                    <el-tag v-for="sub in student.subjects" :key="sub" size="small" type="success" effect="plain">{{ sub }}</el-tag>
+                                </div>
+                            </div>
+                            <div class="info-cell" style="width: 160px;">
+                                <div class="info-cell-value">{{ student.updateTime }}</div>
+                            </div>
+                        </div>
+                        <div class="student-actions">
+                            <el-button type="primary" plain size="small" @click="handleAdjust(student)">
+                                <el-icon style="margin-right: 4px;"><edit /></el-icon>手动调整
+                            </el-button>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="filteredStudentList.length === 0" style="padding: 40px; text-align: center; background: white; border-radius: 8px;">
+                    <el-empty description="没有找到符合条件的学生" />
+                </div>
+
+                <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                    <el-pagination 
+                        background 
+                        layout="total, prev, pager, next" 
+                        :total="filteredStudentList.length" 
+                        :page-size="pageSize"
+                        v-model:current-page="currentPage"
+                    />
+                </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 自定义调整对话框 -->
+        <div v-if="adjustVisible" class="custom-modal-mask" @click.self="adjustVisible = false">
+            <div class="custom-modal-container">
+                <div class="custom-modal-header">
+                    <span class="custom-modal-title">手动调整选科</span>
+                    <span class="custom-modal-close" @click="adjustVisible = false">X</span>
+                </div>
+                <div class="custom-modal-content">
+                    <el-form :model="adjustForm" label-width="100px">
+                        <el-form-item label="学生姓名">{{ adjustForm.name }} ({{ adjustForm.studentId }})</el-form-item>
+                        <el-form-item label="必选科目 (1)">
+                            <el-radio-group v-model="adjustForm.must">
+                                <el-radio label="物理">物理</el-radio>
+                                <el-radio label="历史">历史</el-radio>
+                            </el-radio-group>
+                        </el-form-item>
+                        <el-form-item label="任选科目 (2)">
+                            <el-checkbox-group v-model="adjustForm.optional" :max="2">
+                                <el-checkbox label="化学">化学</el-checkbox>
+                                <el-checkbox label="生物">生物</el-checkbox>
+                                <el-checkbox label="地理">地理</el-checkbox>
+                                <el-checkbox label="政治">政治</el-checkbox>
+                            </el-checkbox-group>
+                            <div style="font-size: 12px; color: #909399; margin-top: 5px;">请任选两门科目</div>
+                        </el-form-item>
+                    </el-form>
+                </div>
+                <div class="custom-modal-footer">
+                    <el-button @click="adjustVisible = false">取 消</el-button>
+                    <el-button type="primary" @click="submitAdjust">确认调整</el-button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批量调整对话框 -->
+        <div v-if="batchAdjustVisible" class="custom-modal-mask" @click.self="batchAdjustVisible = false">
+            <div class="custom-modal-container">
+                <div class="custom-modal-header">
+                    <span class="custom-modal-title">批量调整选科</span>
+                    <span class="custom-modal-close" @click="batchAdjustVisible = false">X</span>
+                </div>
+                <div class="custom-modal-content">
+                    <div style="background: #fdf6ec; padding: 10px 15px; border-radius: 4px; margin-bottom: 20px; color: #e6a23c; font-size: 13px; display: flex; align-items: center; gap: 8px;">
+                        <el-icon><info-filled /></el-icon>
+                        <span>您已选中 <b>{{ selectedStudents.length }}</b> 名学生，调整后将统一修改他们的选科组合。</span>
+                    </div>
+                    <el-form :model="batchAdjustForm" label-width="100px">
+                        <el-form-item label="必选科目 (1)">
+                            <el-radio-group v-model="batchAdjustForm.must">
+                                <el-radio label="物理">物理</el-radio>
+                                <el-radio label="历史">历史</el-radio>
+                            </el-radio-group>
+                        </el-form-item>
+                        <el-form-item label="任选科目 (2)">
+                            <el-checkbox-group v-model="batchAdjustForm.optional" :max="2">
+                                <el-checkbox label="化学">化学</el-checkbox>
+                                <el-checkbox label="生物">生物</el-checkbox>
+                                <el-checkbox label="地理">地理</el-checkbox>
+                                <el-checkbox label="政治">政治</el-checkbox>
+                            </el-checkbox-group>
+                            <div style="font-size: 12px; color: #909399; margin-top: 5px;">请任选两门科目</div>
+                        </el-form-item>
+                    </el-form>
+                </div>
+                <div class="custom-modal-footer">
+                    <el-button @click="batchAdjustVisible = false">取 消</el-button>
+                    <el-button type="primary" @click="submitBatchAdjust">确认批量调整</el-button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, computed } = Vue;
+
+        createApp({
+            setup() {
+                const selectionName = ref('2025级高一年级期末选科确认');
+                const studentQuery = reactive({
+                    className: '',
+                    combination: '',
+                    keyword: ''
+                });
+
+                const statistics = ref([
+                    { combination: '物理 + 化学 + 生物', count: 125 },
+                    { combination: '物理 + 化学 + 地理', count: 86 },
+                    { combination: '物理 + 生物 + 地理', count: 45 },
+                    { combination: '历史 + 政治 + 地理', count: 92 },
+                    { combination: '历史 + 政治 + 生物', count: 34 },
+                    { combination: '历史 + 地理 + 生物', count: 28 }
+                ]);
+
+                const studentList = ref([
+                    { studentId: '20250101', name: '张三', className: '高一(1)班', subjects: ['物理', '化学', '生物'], updateTime: '2026-03-31 10:20' },
+                    { studentId: '20250102', name: '李四', className: '高一(1)班', subjects: ['物理', '化学', '地理'], updateTime: '2026-03-31 11:15' },
+                    { studentId: '20250103', name: '王五', className: '高一(2)班', subjects: ['历史', '政治', '地理'], updateTime: '2026-03-31 09:45' },
+                    { studentId: '20250104', name: '赵六', className: '高一(2)班', subjects: ['物理', '生物', '地理'], updateTime: '2026-03-31 14:30' },
+                    { studentId: '20250105', name: '孙七', className: '高一(3)班', subjects: ['历史', '政治', '生物'], updateTime: '2026-03-31 15:50' },
+                    { studentId: '20250106', name: '周八', className: '高一(3)班', subjects: ['物理', '化学', '生物'], updateTime: '2026-03-31 16:10' },
+                    { studentId: '20250107', name: '吴九', className: '高一(4)班', subjects: ['历史', '地理', '生物'], updateTime: '2026-03-31 16:45' },
+                    { studentId: '20250108', name: '郑十', className: '高一(4)班', subjects: ['物理', '化学', '政治'], updateTime: '2026-03-31 17:20' },
+                    { studentId: '20250109', name: '陈十一', className: '高一(5)班', subjects: ['物理', '生物', '政治'], updateTime: '2026-03-31 18:05' },
+                    { studentId: '20250110', name: '林十二', className: '高一(5)班', subjects: ['历史', '化学', '地理'], updateTime: '2026-03-31 19:30' },
+                    { studentId: '20250111', name: '韩梅梅', className: '高一(1)班', subjects: ['物理', '化学', '生物'], updateTime: '2026-03-31 20:10' },
+                    { studentId: '20250112', name: '李雷', className: '高一(2)班', subjects: ['物理', '地理', '生物'], updateTime: '2026-03-31 20:45' },
+                    { studentId: '20250113', name: '王小明', className: '高一(3)班', subjects: ['历史', '政治', '地理'], updateTime: '2026-03-31 21:15' },
+                    { studentId: '20250114', name: '刘芳', className: '高一(4)班', subjects: ['物理', '化学', '地理'], updateTime: '2026-03-31 21:30' },
+                    { studentId: '20250115', name: '张华', className: '高一(5)班', subjects: ['历史', '政治', '生物'], updateTime: '2026-03-31 22:00' },
+                    { studentId: '20250116', name: '孙悟空', className: '高一(1)班', subjects: ['物理', '化学', '地理'], updateTime: '2026-04-01 08:30' },
+                    { studentId: '20250117', name: '猪八戒', className: '高一(2)班', subjects: ['物理', '生物', '地理'], updateTime: '2026-04-01 09:10' },
+                    { studentId: '20250118', name: '沙和尚', className: '高一(3)班', subjects: ['历史', '政治', '地理'], updateTime: '2026-04-01 10:05' },
+                    { studentId: '20250119', name: '唐三藏', className: '高一(4)班', subjects: ['历史', '政治', '生物'], updateTime: '2026-04-01 11:20' },
+                    { studentId: '20250120', name: '白龙马', className: '高一(5)班', subjects: ['物理', '化学', '生物'], updateTime: '2026-04-01 12:45' }
+                ]);
+
+                // 筛选后的学生列表
+                const filteredStudentList = computed(() => {
+                    return studentList.value.filter(item => {
+                        const matchClass = !studentQuery.className || item.className.includes(studentQuery.className);
+                        const matchCombination = !studentQuery.combination || item.subjects.join(' + ') === studentQuery.combination;
+                        const matchKeyword = !studentQuery.keyword || 
+                                           item.name.includes(studentQuery.keyword) || 
+                                           item.studentId.includes(studentQuery.keyword);
+                        return matchClass && matchCombination && matchKeyword;
+                    });
+                });
+
+                // 分页逻辑
+                const currentPage = ref(1);
+                const pageSize = ref(10);
+                const currentPageData = computed(() => {
+                    const start = (currentPage.value - 1) * pageSize.value;
+                    const end = start + pageSize.value;
+                    return filteredStudentList.value.slice(start, end);
+                });
+
+                // 多选逻辑
+                const selectedStudents = ref([]);
+                const isAllSelected = computed(() => {
+                    return currentPageData.value.length > 0 && 
+                           currentPageData.value.every(s => selectedStudents.value.includes(s.studentId));
+                });
+                const isIndeterminate = computed(() => {
+                    const pageSelected = currentPageData.value.filter(s => selectedStudents.value.includes(s.studentId)).length;
+                    return pageSelected > 0 && pageSelected < currentPageData.value.length;
+                });
+
+                const handleSelectAll = (val) => {
+                    currentPageData.value.forEach(s => {
+                        const index = selectedStudents.value.indexOf(s.studentId);
+                        if (val) {
+                            if (index === -1) selectedStudents.value.push(s.studentId);
+                        } else {
+                            if (index > -1) selectedStudents.value.splice(index, 1);
+                        }
+                    });
+                };
+
+                const adjustVisible = ref(false);
+                const adjustForm = reactive({
+                    studentId: '',
+                    name: '',
+                    must: '',
+                    optional: []
+                });
+
+                // 批量调整逻辑
+                const batchAdjustVisible = ref(false);
+                const batchAdjustForm = reactive({
+                    must: '物理',
+                    optional: []
+                });
+
+                const handleBatchAdjust = () => {
+                    batchAdjustForm.must = '物理';
+                    batchAdjustForm.optional = [];
+                    batchAdjustVisible.value = true;
+                };
+
+                const submitBatchAdjust = () => {
+                    if (batchAdjustForm.optional.length !== 2) {
+                        ElementPlus.ElMessage.warning('请选择两门任选科目');
+                        return;
+                    }
+                    ElementPlus.ElMessage.success(`成功为 ${selectedStudents.value.length} 名学生调整选科`);
+                    selectedStudents.value = []; // 清空选中
+                    batchAdjustVisible.value = false;
+                };
+
+                const goBack = () => {
+                    window.location.href = 'index.html';
+                };
+
+                const toggleStatFilter = (combination) => {
+                    if (studentQuery.combination === combination) {
+                        studentQuery.combination = '';
+                    } else {
+                        studentQuery.combination = combination;
+                    }
+                    currentPage.value = 1; // 切换筛选重置页码
+                };
+
+                const handleQuery = () => {
+                    currentPage.value = 1;
+                    ElementPlus.ElMessage.success('执行查询');
+                };
+
+                const resetQuery = () => {
+                    studentQuery.className = '';
+                    studentQuery.combination = '';
+                    studentQuery.keyword = '';
+                    currentPage.value = 1;
+                };
+
+                const handleExport = () => {
+                    ElementPlus.ElMessage.success('导出成功');
+                };
+
+                const handleAdjust = (row) => {
+                    adjustForm.studentId = row.studentId;
+                    adjustForm.name = row.name;
+                    adjustForm.must = row.subjects.find(s => ['物理', '历史'].includes(s));
+                    adjustForm.optional = row.subjects.filter(s => !['物理', '历史'].includes(s));
+                    adjustVisible.value = true;
+                };
+
+                const submitAdjust = () => {
+                    if (adjustForm.optional.length !== 2) {
+                        ElementPlus.ElMessage.warning('请选择两门任选科目');
+                        return;
+                    }
+                    ElementPlus.ElMessage.success('调整成功');
+                    adjustVisible.value = false;
+                };
+
+                return {
+                    selectionName,
+                    studentQuery,
+                    statistics,
+                    studentList,
+                    filteredStudentList,
+                    currentPage,
+                    pageSize,
+                    currentPageData,
+                    selectedStudents,
+                    isAllSelected,
+                    isIndeterminate,
+                    handleSelectAll,
+                    adjustVisible,
+                    adjustForm,
+                    batchAdjustVisible,
+                    batchAdjustForm,
+                    handleBatchAdjust,
+                    submitBatchAdjust,
+                    goBack,
+                    toggleStatFilter,
+                    handleQuery,
+                    resetQuery,
+                    handleExport,
+                    handleAdjust,
+                    submitAdjust
+                };
+            }
+        }).use(ElementPlus, { locale: ElementPlusLocaleZhCn }).mount('#app');
+    </script>
+</body>
+</html>

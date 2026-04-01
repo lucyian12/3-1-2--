@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选科管理 - 校园云助手</title>
+    <!-- Element Plus CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Element Plus JS -->
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/element-plus/dist/locale/zh-cn.js"></script>
+    <!-- Icons -->
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f5f7fa; }
+        .app-container { display: flex; height: 100vh; }
+        .sidebar { width: 220px; background-color: #304156; color: white; }
+        .sidebar-header { padding: 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid #1f2d3d; text-align: center; }
+        .main-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+        .page-header { background: white; padding: 16px 24px; border-bottom: 1px solid #e4e7ed; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+        .page-header-title { margin: 0; font-size: 18px; font-weight: 600; color: #303133; }
+        .content-body { padding: 20px; flex: 1; }
+        .filter-container { background: white; padding: 20px; border-radius: 4px; margin-bottom: 20px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05); }
+        .table-container { background: white; padding: 20px; border-radius: 4px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1); }
+        .el-menu { border-right: none; }
+        .list-item {
+            border: 1px solid #e4e7ed;
+            border-radius: 6px;
+            padding: 16px 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background-color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .list-item:hover {
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            transform: translateY(-1px);
+            border-color: #409EFF;
+        }
+        .list-item::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background-color: transparent;
+            transition: background-color 0.3s;
+        }
+        .list-item:hover::before {
+            background-color: #409EFF;
+        }
+        .list-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .list-item-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2d3d;
+        }
+        .list-item-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        .list-item-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px 20px;
+            color: #606266;
+            font-size: 13px;
+        }
+        .list-item-info-item {
+            display: flex;
+            align-items: center;
+        }
+        .list-item-info-item .el-icon {
+            margin-right: 6px;
+            color: #409EFF;
+            font-size: 14px;
+        }
+        .list-item-stats {
+            background-color: #f8f9fb;
+            border-radius: 4px;
+            padding: 10px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .stats-label { font-size: 12px; color: #909399; }
+        .stats-value { font-size: 14px; font-weight: bold; color: #303133; }
+        .list-item-actions {
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid #f2f6fc;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .list-item-actions .el-button {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .list-item-actions .el-button [class*='el-icon'] + span {
+            margin-left: 4px;
+        }
+
+        /* 自定义详情弹窗样式 */
+        .custom-modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+        .custom-modal-container {
+            width: 500px;
+            max-width: 90%;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            /* 确保没有复杂的位移动画 */
+        }
+        .custom-modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f2f3f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+        .custom-modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+        }
+        .custom-modal-close {
+            cursor: pointer;
+            font-size: 24px;
+            color: #909399;
+            line-height: 1;
+            padding: 4px;
+            transition: color 0.2s;
+            user-select: none;
+            font-family: Arial, sans-serif;
+        }
+        .custom-modal-close:hover {
+            color: #409EFF;
+        }
+        .custom-modal-content {
+            padding: 24px 20px;
+            font-size: 14px;
+            color: #606266;
+            line-height: 1.8;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .custom-modal-content b {
+            color: #303133;
+            margin-right: 4px;
+        }
+        .custom-modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #f2f3f5;
+            text-align: right;
+            background: #f8f9fb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="sidebar-header">校园云助手</div>
+                <el-menu background-color="#304156" text-color="#bfcbd9" active-text-color="#409EFF" default-active="1">
+                    <el-menu-item index="1">
+                        <el-icon><document /></el-icon>
+                        <span>选科管理</span>
+                    </el-menu-item>
+                </el-menu>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="main-content">
+                <div class="page-header">
+                    <h2 class="page-header-title">选科管理</h2>
+                </div>
+
+                <div class="content-body">
+                    <!-- 查询条件 -->
+                <div class="filter-container">
+                    <el-form :model="queryParams" label-width="80px">
+                        <!-- 第一排：查询输入项 -->
+                        <el-row :gutter="20">
+                            <el-col :span="6">
+                                <el-form-item label="校区">
+                                    <el-select v-model="queryParams.campus" placeholder="选择校区" style="width: 100%">
+                                        <el-option label="东校区" value="东校区" />
+                                        <el-option label="西校区" value="西校区" />
+                                        <el-option label="南校区" value="南校区" />
+                                    </el-select>
+                                </el-form-item>
+                            </el-col>
+                            <el-col :span="8">
+                                <el-form-item label="学期">
+                                    <el-select v-model="queryParams.semester" placeholder="选择学期" clearable style="width: 100%">
+                                        <el-option label="2025-2026学年 第二学期" value="2025-2026-2" />
+                                        <el-option label="2025-2026学年 第一学期" value="2025-2026-1" />
+                                    </el-select>
+                                </el-form-item>
+                            </el-col>
+                            <el-col :span="10">
+                                <el-form-item label="选科名称">
+                                    <el-input v-model="queryParams.name" placeholder="请输入选科名称" clearable style="width: 100%" />
+                                </el-form-item>
+                            </el-col>
+                        </el-row>
+                        <!-- 第二排：按钮项 -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-left: 80px;">
+                            <div style="display: flex; gap: 10px;">
+                                <el-button type="primary" @click="handleQuery">查询</el-button>
+                                <el-button type="primary" plain @click="resetQuery">重置条件</el-button>
+                            </div>
+                            <el-button type="primary" @click="handleAdd">
+                                <el-icon style="vertical-align: middle; margin-right: 5px;"><plus /></el-icon>发布新选科
+                            </el-button>
+                        </div>
+                    </el-form>
+                </div>
+
+                <!-- 列表展示 -->
+                <div class="list-container">
+                    <div v-for="item in selectionList" :key="item.id" class="list-item">
+                        <div class="list-item-header">
+                            <div class="list-item-title">{{ item.name }}</div>
+                            <el-tag :type="getStatusType(item.status)" effect="dark">{{ item.status }}</el-tag>
+                        </div>
+                        <div class="list-item-content">
+                            <div class="list-item-info">
+                                <div class="list-item-info-item">
+                                    <el-icon><office-building /></el-icon>
+                                    <span><b>校区：</b>{{ item.campus || '东校区' }}</span>
+                                </div>
+                                <div class="list-item-info-item">
+                                    <el-icon><collection /></el-icon>
+                                    <span><b>学期：</b>{{ item.semester }}</span>
+                                </div>
+                                <div class="list-item-info-item">
+                                    <el-icon><school /></el-icon>
+                                    <span><b>年级：</b>{{ item.grade }}</span>
+                                </div>
+                                <div class="list-item-info-item">
+                                    <el-icon><user /></el-icon>
+                                    <span><b>创建人：</b>{{ item.creator }}</span>
+                                </div>
+                                <div class="list-item-info-item" style="grid-column: span 2;">
+                                    <el-icon><clock /></el-icon>
+                                    <span><b>起止时间：</b>{{ item.startTime }} 至 {{ item.endTime }}</span>
+                                </div>
+                                <div class="list-item-info-item" style="grid-column: span 2; margin-top: 5px; color: #909399;">
+                                    <el-icon><info-filled /></el-icon>
+                                    <span><b>说明：</b>{{ item.description }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="list-item-stats" v-if="item.status !== '未发布'">
+                                <div class="stats-row">
+                                    <span class="stats-label">已选人数 / 总人数</span>
+                                    <span class="stats-value">{{ item.completedCount || 0 }} / {{ item.totalCount || 0 }}</span>
+                                </div>
+                                <el-progress 
+                                    :percentage="item.totalCount ? Math.round((item.completedCount / item.totalCount) * 100) : 0" 
+                                    :color="item.status === '进行中' ? '#409EFF' : '#909399'"
+                                />
+                                <div style="margin-top: 10px; font-size: 12px; color: #909399; text-align: right;">
+                                    完成率: {{ item.totalCount ? Math.round((item.completedCount / item.totalCount) * 100) : 0 }}%
+                                </div>
+                            </div>
+                            <div class="list-item-stats" v-else style="justify-content: center; align-items: center; background-color: #f0f2f5; color: #909399;">
+                                <el-icon style="font-size: 24px; margin-bottom: 5px;"><edit /></el-icon>
+                                <span>草稿状态</span>
+                            </div>
+                        </div>
+                        
+                        <div class="list-item-actions">
+                            <el-button size="default" plain type="primary" @click="handleDetail(item)">
+                                <el-icon><view /></el-icon>详情
+                            </el-button>
+                            <el-button size="default" plain type="primary" v-if="item.status === '未发布'" @click="handlePublish(item)">
+                                <el-icon><promotion /></el-icon>发布
+                            </el-button>
+                            <el-button size="default" plain type="primary" @click="handleEdit(item)">
+                                <el-icon><edit /></el-icon>编辑
+                            </el-button>
+                            <el-button size="default" plain type="primary" v-if="item.status !== '未发布' && item.status !== '待开始'" @click="handleResults(item)">
+                                <el-icon><data-analysis /></el-icon>结果
+                            </el-button>
+                            <el-button size="default" plain type="danger" @click="handleDelete(item)">
+                                <el-icon><delete /></el-icon>删除
+                            </el-button>
+                        </div>
+                    </div>
+                    
+                    <div v-if="selectionList.length === 0" style="padding: 40px; text-align: center; background: white; border-radius: 8px;">
+                        <el-empty description="暂无选科任务" />
+                    </div>
+
+                    <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                        <el-pagination background layout="total, prev, pager, next" :total="selectionList.length" />
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 自定义通用弹窗 -->
+        <div v-if="modal.visible" class="custom-modal-mask" @click.self="modal.visible = false">
+            <div class="custom-modal-container">
+                <div class="custom-modal-header">
+                    <span class="custom-modal-title">{{ modal.title }}</span>
+                    <span class="custom-modal-close" @click="modal.visible = false">X</span>
+                </div>
+                <div class="custom-modal-content">
+                    <!-- 详情内容 -->
+                    <template v-if="modal.type === 'detail'">
+                        <div><b>校区：</b>{{ currentDetail.campus || '东校区' }}</div>
+                        <div><b>选科名称：</b>{{ currentDetail.name }}</div>
+                        <div><b>学期：</b>{{ currentDetail.semester }}</div>
+                        <div><b>选科年段：</b>{{ currentDetail.grade }}</div>
+                        <div><b>选科时间：</b>{{ currentDetail.startTime }} 至 {{ currentDetail.endTime }}</div>
+                        <div style="margin-top: 10px;"><b>选科说明：</b></div>
+                        <div style="color: #909399; margin-bottom: 10px;">{{ currentDetail.description }}</div>
+                        <div><b>附件信息：</b></div>
+                        <div v-if="currentDetail.attachments && currentDetail.attachments.length > 0" style="margin-top: 5px;">
+                            <div v-for="(file, index) in currentDetail.attachments" :key="index" style="display: flex; align-items: center; gap: 8px; color: #409EFF; cursor: pointer; margin-bottom: 4px;">
+                                <el-icon><document /></el-icon>
+                                <span style="font-size: 13px;">{{ file.name }}</span>
+                            </div>
+                        </div>
+                        <div v-else style="color: #909399; font-size: 13px; margin-top: 5px;">暂无附件</div>
+                    </template>
+                    <!-- 确认内容 -->
+                    <template v-else-if="modal.type === 'confirm'">
+                        <div style="display: flex; align-items: flex-start; gap: 12px;">
+                            <div style="color: #e6a23c; font-size: 24px; line-height: 1;">!</div>
+                            <div>{{ modal.message }}</div>
+                        </div>
+                    </template>
+                </div>
+                <div class="custom-modal-footer">
+                    <template v-if="modal.type === 'detail'">
+                        <el-button type="primary" size="default" @click="modal.visible = false">确 定</el-button>
+                    </template>
+                    <template v-else-if="modal.type === 'confirm'">
+                        <el-button size="default" @click="modal.visible = false">取 消</el-button>
+                        <el-button :type="modal.confirmType || 'primary'" size="default" @click="modal.onConfirm">确 定</el-button>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted, computed } = Vue;
+
+        const app = createApp({
+            setup() {
+                const queryParams = reactive({
+                    campus: '东校区',
+                    semester: '2025-2026-2',
+                    name: ''
+                });
+
+                // 通用弹窗状态
+                const modal = reactive({
+                    visible: false,
+                    title: '',
+                    type: 'detail', // detail, confirm
+                    message: '',
+                    confirmType: 'primary',
+                    onConfirm: () => {}
+                });
+
+                const currentDetail = ref({});
+
+                const selectionList = ref([
+                    {
+                        id: 1,
+                        campus: '东校区',
+                        semester: '2025-2026学年 第二学期',
+                        name: '2025级高一年级期末正式选科',
+                        grade: '高一',
+                        status: '进行中',
+                        creator: '张建国',
+                        createTime: '2026-03-30 09:00',
+                        startTime: '2026-03-30 00:00',
+                        endTime: '2026-04-10 23:59',
+                        description: '本次为2025级学生正式选科，选定后将作为分班依据，请务必慎重。',
+                        attachments: [
+                            { name: '2025级选科指导手册.pdf', url: '#' },
+                            { name: '选科组合与专业对应关系表.xlsx', url: '#' }
+                        ],
+                        completedCount: 628,
+                        totalCount: 800,
+                        mustSelect: ['物理', '历史'],
+                        optionalSelect: ['化学', '生物', '地理', '政治']
+                    },
+                    {
+                        id: 2,
+                        campus: '东校区',
+                        semester: '2025-2026学年 第二学期',
+                        name: '2025级高一年级模拟选科',
+                        grade: '高一',
+                        status: '已结束',
+                        creator: '李明华',
+                        createTime: '2026-02-15 14:20',
+                        startTime: '2026-02-20 00:00',
+                        endTime: '2026-02-28 23:59',
+                        description: '本次模拟选科旨在让学生熟悉选科流程及组合，结果不计入正式数据。',
+                        completedCount: 795,
+                        totalCount: 800,
+                        mustSelect: ['物理', '历史'],
+                        optionalSelect: ['化学', '生物', '地理', '政治']
+                    },
+                    {
+                        id: 3,
+                        campus: '西校区',
+                        semester: '2025-2026学年 第二学期',
+                        name: '2025级西校区选科确认',
+                        grade: '高一',
+                        status: '待开始',
+                        creator: '王爱华',
+                        createTime: '2026-03-25 10:30',
+                        startTime: '2026-04-15 00:00',
+                        endTime: '2026-04-20 23:59',
+                        description: '西校区高一年级选科工作安排。',
+                        completedCount: 0,
+                        totalCount: 450,
+                        mustSelect: ['物理', '历史'],
+                        optionalSelect: ['化学', '生物', '地理', '政治']
+                    },
+                    {
+                        id: 4,
+                        campus: '南校区',
+                        semester: '2025-2026学年 第二学期',
+                        name: '2024级高二年级学考后微调',
+                        grade: '高二',
+                        status: '未发布',
+                        creator: '赵志强',
+                        createTime: '2026-03-31 16:00',
+                        startTime: '2026-05-01 00:00',
+                        endTime: '2026-05-10 23:59',
+                        description: '针对学业水平考试后个别有调整意向的学生进行微调收集。',
+                        completedCount: 0,
+                        totalCount: 600,
+                        mustSelect: ['物理', '历史'],
+                        optionalSelect: ['化学', '生物', '地理', '政治']
+                    },
+                    {
+                        id: 5,
+                        campus: '东校区',
+                        semester: '2024-2025学年 第二学期',
+                        name: '2024级高一年级正式选科(历史归档)',
+                        grade: '高一',
+                        status: '已结束',
+                        creator: '张建国',
+                        createTime: '2025-04-10 08:30',
+                        startTime: '2025-04-15 00:00',
+                        endTime: '2025-04-25 23:59',
+                        description: '上学年选科归档数据。',
+                        completedCount: 782,
+                        totalCount: 782,
+                        mustSelect: ['物理', '历史'],
+                        optionalSelect: ['化学', '生物', '地理', '政治']
+                    }
+                ]);
+
+                const getStatusType = (status) => {
+                    const map = {
+                        '未发布': 'info',
+                        '待开始': 'warning',
+                        '进行中': 'success',
+                        '已结束': 'danger'
+                    };
+                    return map[status] || 'info';
+                };
+
+                const handleQuery = () => {
+                    ElementPlus.ElMessage.success('执行查询');
+                };
+
+                const resetQuery = () => {
+                    queryParams.campus = '东校区';
+                    queryParams.semester = '';
+                    queryParams.name = '';
+                };
+
+                const handleAdd = () => {
+                    window.location.href = 'selection_form.html';
+                };
+
+                const handleEdit = (row) => {
+                    window.location.href = 'selection_form.html?id=' + row.id;
+                };
+
+                const handleDetail = (row) => {
+                    currentDetail.value = { ...row };
+                    modal.title = '选科详情';
+                    modal.type = 'detail';
+                    modal.visible = true;
+                };
+
+                const handlePublish = (row) => {
+                    modal.title = '发布确认';
+                    modal.type = 'confirm';
+                    modal.message = '确定要发布该选科任务吗？发布后对应年级的学生将可查看并进行选科。';
+                    modal.confirmType = 'primary';
+                    modal.onConfirm = () => {
+                        row.status = '待开始';
+                        modal.visible = false;
+                        ElementPlus.ElMessage.success('发布成功');
+                    };
+                    modal.visible = true;
+                };
+
+                const handleResults = (row) => {
+                    // 跳转到结果页面
+                    window.location.href = 'selection_results.html?id=' + row.id;
+                };
+
+                const handleDelete = (row) => {
+                    modal.title = '删除确认';
+                    modal.type = 'confirm';
+                    modal.message = `确定要删除选科任务“${row.name}”吗？删除后数据将无法恢复。`;
+                    modal.confirmType = 'danger';
+                    modal.onConfirm = () => {
+                        const index = selectionList.value.findIndex(item => item.id === row.id);
+                        if (index > -1) {
+                            selectionList.value.splice(index, 1);
+                        }
+                        modal.visible = false;
+                        ElementPlus.ElMessage.success('删除成功');
+                    };
+                    modal.visible = true;
+                };
+
+                return {
+                    queryParams,
+                    selectionList,
+                    modal,
+                    currentDetail,
+                    getStatusType,
+                    handleQuery,
+                    resetQuery,
+                    handleAdd,
+                    handleEdit,
+                    handleDetail,
+                    handlePublish,
+                    handleResults,
+                    handleDelete
+                };
+            }
+        });
+
+        // 注册图标
+        for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+            app.component(key, component);
+        }
+
+        app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+        app.mount('#app');
+    </script>
+</body>
+</html>

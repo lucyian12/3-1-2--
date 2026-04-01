@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>选科详情 - 校园云助手</title>
+    <!-- Vant CSS -->
+    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@4/lib/index.css" />
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Vant JS -->
+    <script src="https://fastly.jsdelivr.net/npm/vant@4/lib/vant.min.js"></script>
+    <style>
+        body { background-color: #f7f8fa; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        .container { padding-bottom: calc(80px + constant(safe-area-inset-bottom)); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+        .selection-card { margin: 16px; border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+        .selection-header { padding: 20px; position: relative; }
+        .status-tag-abs { position: absolute; top: 20px; right: 20px; }
+        .selection-title { font-size: 19px; font-weight: 600; color: #323233; margin-bottom: 12px; line-height: 1.4; padding-right: 70px; }
+        .info-group { background: #f8f9fc; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
+        .selection-info { font-size: 13px; color: #646566; line-height: 2; display: flex; align-items: center; }
+        .selection-info .van-icon { margin-right: 8px; font-size: 15px; color: #1989fa; }
+        .selection-content { padding: 0 16px 20px 16px; }
+        .subject-group { margin-bottom: 24px; background: white; border-radius: 16px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); }
+        .group-title { font-size: 16px; font-weight: 600; color: #323233; margin-bottom: 16px; display: flex; align-items: center; }
+        .group-title::before { content: ""; width: 4px; height: 16px; background: #1989fa; border-radius: 2px; margin-right: 10px; }
+        
+        .desc-box {
+            background: #fffbe6;
+            color: #ed6a0c;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+            border: 1px solid rgba(237, 106, 12, 0.1);
+            margin-bottom: 16px;
+        }
+        .attachment-section { margin-top: 16px; border-top: 1px solid #f2f3f5; padding-top: 16px; }
+        .attachment-item {
+            background: #f7f8fa;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            border: 1px solid #ebedf0;
+        }
+        .attachment-info { display: flex; align-items: center; flex: 1; overflow: hidden; }
+        .attachment-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 8px; }
+        .attachment-item .van-icon-description { color: #1989fa; font-size: 18px; }
+        .attachment-item .van-icon-photo-o { color: #e6a23c; font-size: 18px; }
+        .attachment-action { color: #969799; font-size: 12px; display: flex; align-items: center; }
+
+        /* 选科组合卡片优化 */
+        .combination-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .combination-item {
+            background: #fff;
+            padding: 16px;
+            border-radius: 14px;
+            border: 2px solid #f2f3f5;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .combination-item.is-checked {
+            background: #f0f7ff;
+            border-color: #1989fa;
+            box-shadow: 0 4px 12px rgba(25, 137, 250, 0.12);
+        }
+        .combination-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #323233;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .combination-subjects {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .subject-tag {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: #f7f8fa;
+            color: #646566;
+            border: none;
+        }
+        .is-checked .subject-tag {
+            background: #fff;
+            color: #1989fa;
+        }
+        .is-checked .subject-tag-primary {
+            background: #1989fa;
+            color: #fff;
+        }
+
+        .fixed-bottom { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            right: 0; 
+            padding: 12px 16px; 
+            padding-bottom: calc(12px + constant(safe-area-inset-bottom)); 
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05); 
+            z-index: 100;
+        }
+        .readonly-notice {
+            text-align: center;
+            color: #969799;
+            font-size: 13px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 导航栏 -->
+        <van-nav-bar title="选科详情" left-arrow @click-left="onBack" fixed placeholder></van-nav-bar>
+
+        <div class="container" v-if="currentTask">
+            <div class="selection-card">
+                <div class="selection-header">
+                    <div class="status-tag-abs">
+                        <van-tag :type="isExpired ? 'danger' : 'success'" effect="plain">
+                            {{ isExpired ? '已结束' : '进行中' }}
+                        </van-tag>
+                    </div>
+                    <div class="selection-title">{{ currentTask.name }}</div>
+                    
+                    <div class="info-group">
+                        <div class="selection-info">
+                            <van-icon name="play-circle-o" /> <b>开始：</b>{{ currentTask.startTime }}
+                        </div>
+                        <div class="selection-info">
+                            <van-icon name="stop-circle-o" /> <b>结束：</b>{{ currentTask.endTime }}
+                        </div>
+                    </div>
+
+                    <div class="desc-box">
+                        <van-icon name="info-o" /> {{ currentTask.description }}
+                    </div>
+
+                    <!-- 附件信息优化 -->
+                    <div class="attachment-section">
+                        <div style="font-size: 14px; color: #323233; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center;">
+                            <van-icon name="points" color="#1989fa" style="margin-right: 6px;"/> 附件材料
+                        </div>
+                        <div class="attachment-item" @click="showToast('正在预览附件...')">
+                            <div class="attachment-info">
+                                <van-icon name="description" />
+                                <span>选科指南及组合建议.pdf</span>
+                            </div>
+                            <div class="attachment-action">预览 <van-icon name="arrow" /></div>
+                        </div>
+                        <div class="attachment-item" @click="showToast('正在下载图片...')">
+                            <div class="attachment-info">
+                                <van-icon name="photo-o" />
+                                <span>各组合就业前景参考图.jpg</span>
+                            </div>
+                            <div class="attachment-action">查看 <van-icon name="arrow" /></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="selection-content">
+                    <div class="subject-group">
+                        <div class="group-title">选科组合选择 (3+1+2模式)</div>
+                        <div class="combination-grid">
+                            <div 
+                                v-for="combo in combinations" 
+                                :key="combo.id" 
+                                class="combination-item"
+                                :class="{ 'is-checked': selectedComboId === combo.id }"
+                                @click="handleSelect(combo)"
+                            >
+                                <div class="combination-name">
+                                    <span>{{ combo.name }}</span>
+                                    <van-icon v-if="selectedComboId === combo.id" name="checked" color="#1989fa" size="20" />
+                                </div>
+                                <div class="combination-subjects">
+                                    <span class="subject-tag">语数英</span>
+                                    <span class="subject-tag subject-tag-primary">{{ combo.must }}</span>
+                                    <span v-for="s in combo.optional" :key="s" class="subject-tag">{{ s }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部操作栏 -->
+            <div class="fixed-bottom">
+                <template v-if="!isExpired">
+                    <van-button type="primary" block round @click="submitSelection">提交选科</van-button>
+                </template>
+                <template v-else>
+                    <div class="readonly-notice">
+                        <van-icon name="warning-o" /> 选科已结束，当前为只读状态
+                    </div>
+                    <van-button disabled block round type="default">无法修改</van-button>
+                </template>
+            </div>
+        </div>
+        <van-empty v-else description="任务加载中..." />
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted, computed } = Vue;
+        const { showToast, showDialog } = vant;
+
+        createApp({
+            setup() {
+                const currentTask = ref(null);
+                const selectedComboId = ref(null);
+                const isExpired = ref(false);
+
+                // 模拟任务数据
+                const selectionList = [
+                    {
+                        id: 1,
+                        name: '2025级高一年级期末正式选科',
+                        startTime: '2026-03-30 00:00',
+                        endTime: '2026-04-10 23:59',
+                        status: '进行中',
+                        description: '本次为2025级学生正式选科，选定后将作为分班依据，请务必慎重。',
+                        mySelection: ['物理', '化学', '生物']
+                    },
+                    {
+                        id: 2,
+                        name: '2025级高一年级模拟选科',
+                        startTime: '2026-02-20 00:00',
+                        endTime: '2026-02-28 23:59',
+                        status: '已结束',
+                        description: '本次为模拟选科，仅供参考。',
+                        mySelection: ['历史', '地理', '政治']
+                    }
+                ];
+
+                // 3+1+2 选科组合 (简化展示 12 种组合)
+                const combinations = [
+                    { id: 1, name: '物化生', must: '物理', optional: ['化学', '生物'] },
+                    { id: 2, name: '物化地', must: '物理', optional: ['化学', '地理'] },
+                    { id: 3, name: '物化政', must: '物理', optional: ['化学', '政治'] },
+                    { id: 4, name: '物生地', must: '物理', optional: ['生物', '地理'] },
+                    { id: 5, name: '物生政', must: '物理', optional: ['生物', '政治'] },
+                    { id: 6, name: '物地政', must: '物理', optional: ['地理', '政治'] },
+                    { id: 7, name: '史政地', must: '历史', optional: ['政治', '地理'] },
+                    { id: 8, name: '史政化', must: '历史', optional: ['政治', '化学'] },
+                    { id: 9, name: '史政生', must: '历史', optional: ['政治', '生物'] },
+                    { id: 10, name: '史地化', must: '历史', optional: ['地理', '化学'] },
+                    { id: 11, name: '史地生', must: '历史', optional: ['地理', '生物'] },
+                    { id: 12, name: '史化生', must: '历史', optional: ['化学', '生物'] }
+                ];
+
+                onMounted(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    const id = params.get('id');
+                    if (id) {
+                        const task = selectionList.find(t => t.id == id);
+                        if (task) {
+                            currentTask.value = task;
+                            // 检查是否已过期
+                            const now = new Date();
+                            const endTime = new Date(task.endTime.replace(/-/g, '/'));
+                            isExpired.value = now > endTime || task.status === '已结束';
+
+                            // 匹配已选组合
+                            if (task.mySelection) {
+                                const must = task.mySelection.find(s => ['物理', '历史'].includes(s));
+                                const optional = task.mySelection.filter(s => !['物理', '历史'].includes(s));
+                                const matched = combinations.find(c => 
+                                    c.must === must && 
+                                    c.optional.every(s => optional.includes(s))
+                                );
+                                if (matched) selectedComboId.value = matched.id;
+                            }
+                        } else {
+                            showToast('未找到对应任务');
+                            setTimeout(onBack, 1500);
+                        }
+                    } else {
+                        onBack();
+                    }
+                });
+
+                const handleSelect = (combo) => {
+                    if (isExpired.value) return;
+                    selectedComboId.value = combo.id;
+                };
+
+                const onBack = () => {
+                    window.location.href = 'student_task_list.html';
+                };
+
+                const submitSelection = () => {
+                    if (!selectedComboId.value) {
+                        showToast('请选择一个选科组合');
+                        return;
+                    }
+
+                    const combo = combinations.find(c => c.id === selectedComboId.value);
+                    showDialog({
+                        title: '确认提交',
+                        message: `您选择的组合是：${combo.name}\n在结束时间前仍可进行修改。`,
+                        showCancelButton: true
+                    }).then(() => {
+                        showToast({ type: 'success', message: '提交成功' });
+                        setTimeout(onBack, 1500);
+                    }).catch(() => {});
+                };
+
+                return {
+                    currentTask,
+                    combinations,
+                    selectedComboId,
+                    isExpired,
+                    handleSelect,
+                    onBack,
+                    submitSelection
+                };
+            }
+        }).use(vant).mount('#app');
+    </script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选科发布/编辑 - 校园云助手</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/element-plus/dist/locale/zh-cn.js"></script>
+    <script src="https://unpkg.com/@element-plus/icons-vue"></script>
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f5f7fa; }
+        .app-container { display: flex; height: 100vh; }
+        .sidebar { width: 220px; background-color: #304156; color: white; }
+        .sidebar-header { padding: 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid #1f2d3d; text-align: center; }
+        .main-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+        .page-header { background: white; padding: 16px 24px; border-bottom: 1px solid #e4e7ed; display: flex; align-items: center; flex-shrink: 0; }
+        .page-header-title { margin: 0; font-size: 18px; font-weight: 600; color: #303133; }
+        .content-body { padding: 20px; flex: 1; }
+        .form-container { background: white; padding: 30px; border-radius: 4px; box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05); max-width: 1000px; margin: 0 auto; }
+        .footer-actions { margin-top: 30px; text-align: center; }
+        .el-menu { border-right: none; }
+        
+        /* 选科卡片样式 */
+        .subject-card-container { display: flex; gap: 20px; margin-bottom: 10px; }
+        .subject-card {
+            flex: 1;
+            border: 2px solid #e4e7ed;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .subject-card.is-active { border-color: #409EFF; background-color: #ecf5ff; }
+        .subject-card.is-active.history { border-color: #e6a23c; background-color: #fdf6ec; }
+        .subject-card.is-active.politics { border-color: #67c23a; background-color: #f0f9eb; }
+        .subject-card.is-active.geography { border-color: #409EFF; background-color: #ecf5ff; }
+        .subject-card.is-active.chemistry { border-color: #b37feb; background-color: #f9f0ff; }
+        .subject-card.is-active.biology { border-color: #f56c6c; background-color: #fef0f0; }
+        
+        .subject-card-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #dcdfe6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .is-active .subject-card-icon { background-color: #409EFF; border-color: #409EFF; }
+        .is-active.history .subject-card-icon { background-color: #e6a23c; border-color: #e6a23c; }
+        .is-active.politics .subject-card-icon { background-color: #67c23a; border-color: #67c23a; }
+        .is-active.chemistry .subject-card-icon { background-color: #b37feb; border-color: #b37feb; }
+        .is-active.biology .subject-card-icon { background-color: #f56c6c; border-color: #f56c6c; }
+
+        .subject-card-content { flex: 1; }
+        .subject-name { font-size: 16px; font-weight: bold; margin-bottom: 4px; display: block; }
+        .subject-desc { font-size: 12px; color: #909399; }
+        
+        .policy-info {
+            background-color: #edf5ff;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            color: #409EFF;
+        }
+        .policy-info i { font-size: 20px; margin-top: 2px; }
+        .policy-text { font-size: 14px; line-height: 1.6; }
+        
+        .section-title { font-size: 16px; font-weight: bold; margin: 25px 0 10px 0; display: flex; align-items: center; gap: 8px; }
+        .section-desc { font-size: 13px; color: #909399; margin-bottom: 15px; }
+        
+        .combination-table-container {
+            border: 1px solid #ebeef5;
+            border-radius: 8px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        .combination-header {
+            background-color: #f5f7fa;
+            padding: 12px 20px;
+            display: flex;
+            font-weight: bold;
+            font-size: 14px;
+            color: #606266;
+            border-bottom: 1px solid #ebeef5;
+        }
+        .combination-row {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #ebeef5;
+            transition: background-color 0.3s;
+        }
+        .combination-row:last-child { border-bottom: none; }
+        .combination-row:hover { background-color: #f9fafc; }
+        .col-check { width: 40px; }
+        .col-name { width: 150px; font-size: 14px; }
+        .col-subjects { flex: 1; display: flex; gap: 8px; }
+        .col-status { width: 80px; text-align: right; }
+        
+        .other-settings { margin-top: 40px; border-top: 1px solid #ebeef5; padding-top: 30px; }
+
+        /* 自定义弹窗样式 */
+        .custom-modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+        .custom-modal-container {
+            width: 500px;
+            max-width: 90%;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+        }
+        .custom-modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f2f3f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+        }
+        .custom-modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+        }
+        .custom-modal-close {
+            cursor: pointer;
+            font-size: 24px;
+            color: #909399;
+            line-height: 1;
+            padding: 4px;
+            transition: color 0.2s;
+            user-select: none;
+            font-family: Arial, sans-serif;
+        }
+        .custom-modal-close:hover {
+            color: #409EFF;
+        }
+        .custom-modal-content {
+            padding: 24px 20px;
+            font-size: 14px;
+            color: #606266;
+            line-height: 1.8;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .custom-modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #f2f3f5;
+            text-align: right;
+            background: #f8f9fb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="sidebar-header">校园云助手</div>
+                <el-menu background-color="#304156" text-color="#bfcbd9" active-text-color="#409EFF" default-active="1">
+                    <el-menu-item index="1" @click="goBack">
+                        <el-icon><document /></el-icon>
+                        <span>选科管理</span>
+                    </el-menu-item>
+                </el-menu>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="main-content">
+                <div class="page-header">
+                    <el-button @click="goBack" icon="ArrowLeft" circle style="margin-right: 15px;"></el-button>
+                    <h2 class="page-header-title">{{ isEdit ? '编辑选科' : '发布新选科' }}</h2>
+                </div>
+
+                <div class="content-body">
+                <div class="form-container">
+                <el-form :model="selectionForm" :rules="rules" ref="selectionFormRef" label-width="120px">
+                    <el-form-item label="校区" prop="campus">
+                        <el-select v-model="selectionForm.campus" placeholder="请选择校区" style="width: 100%">
+                            <el-option label="东校区" value="东校区" />
+                            <el-option label="西校区" value="西校区" />
+                            <el-option label="南校区" value="南校区" />
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="选科名称" prop="name">
+                        <el-input v-model="selectionForm.name" maxlength="30" show-word-limit placeholder="请输入选科名称" />
+                    </el-form-item>
+                    <el-form-item label="学期" prop="semester">
+                        <el-select v-model="selectionForm.semester" placeholder="请选择学期" style="width: 100%">
+                            <el-option label="2025-2026学年 第二学期" value="2025-2026-2" />
+                            <el-option label="2025-2026学年 第一学期" value="2025-2026-1" />
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="选科年段" prop="grade">
+                        <el-select v-model="selectionForm.grade" placeholder="请选择年级" style="width: 100%">
+                            <el-option label="高一" value="高一" />
+                            <el-option label="高二" value="高二" />
+                            <el-option label="高三" value="高三" />
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="选科时间" prop="timeRange">
+                        <el-date-picker
+                            v-model="selectionForm.timeRange"
+                            type="datetimerange"
+                            range-separator="至"
+                            start-placeholder="开始时间"
+                            end-placeholder="结束时间"
+                            format="YYYY年MM月DD日 HH时mm分"
+                            value-format="YYYY-MM-DD HH:mm"
+                            style="width: 100%"
+                        />
+                    </el-form-item>
+                    <el-form-item label="选科说明" prop="description">
+                        <el-input v-model="selectionForm.description" type="textarea" :rows="4" maxlength="200" show-word-limit placeholder="请输入选科说明" />
+                    </el-form-item>
+                    <el-form-item label="附件上传">
+                        <el-upload
+                            class="upload-demo"
+                            action="#"
+                            multiple
+                            :limit="3"
+                            :on-preview="handlePreview"
+                            :on-remove="handleRemove"
+                            :file-list="fileList"
+                            :auto-upload="false"
+                        >
+                            <el-button type="primary">点击上传</el-button>
+                            <template #tip>
+                                <div class="el-upload__tip">
+                                    支持上传图片、PDF文档或 Word文档，单个文件不超过 10兆
+                                </div>
+                            </template>
+                        </el-upload>
+                    </el-form-item>
+                    
+                    <!-- 选科组合设置 -->
+                    <div style="margin-top: 40px;">
+                        <h3 style="margin-bottom: 5px;">选科组合设置</h3>
+                        <p style="font-size: 13px; color: #909399; margin-bottom: 20px;">按照3+1+2模式设置可选科目组合</p>
+                        
+                        <!-- 政策说明 -->
+                        <div class="policy-info">
+                            <el-icon><info-filled /></el-icon>
+                            <div class="policy-text">
+                                <b>3+1+2选科政策说明</b><br/>
+                                "3"：语文、数学、外语为必选科目；"1"：物理、历史两门门中选择1门；"2"：政治、地理、化学、生物四门中选择2门。
+                            </div>
+                        </div>
+
+                        <!-- 1. 首选科目 -->
+                        <div class="section-title">1. 首选科目（必选1门）</div>
+                        <div class="section-desc">学生必须从物理、历史两门科目中选择1门</div>
+                        <div class="subject-card-container">
+                            <div class="subject-card" :class="{ 'is-active': selectionForm.mustSelect.includes('物理') }" @click="toggleMust('物理')">
+                                <div class="subject-card-icon"><el-icon v-if="selectionForm.mustSelect.includes('物理')"><check /></el-icon></div>
+                                <div class="subject-card-content">
+                                    <span class="subject-name">物理</span>
+                                    <span class="subject-desc">理工科类专业必选基础科目</span>
+                                </div>
+                            </div>
+                            <div class="subject-card history" :class="{ 'is-active': selectionForm.mustSelect.includes('历史') }" @click="toggleMust('历史')">
+                                <div class="subject-card-icon"><el-icon v-if="selectionForm.mustSelect.includes('历史')"><check /></el-icon></div>
+                                <div class="subject-card-content">
+                                    <span class="subject-name">历史</span>
+                                    <span class="subject-desc">人文社科类专业必选基础科目</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="section-desc">默认两门都可选，取消勾选可限制学生只能选择其中一类科类</p>
+
+                        <!-- 2. 再选科目 -->
+                        <div class="section-title">2. 再选科目（任选2门）</div>
+                        <div class="section-desc">学生必须从政治、地理、化学、生物四门科目中选择2门</div>
+                        <div class="subject-card-container" style="flex-wrap: wrap;">
+                            <div class="subject-card politics" :class="{ 'is-active': selectionForm.optionalSelect.includes('政治') }" @click="toggleOptional('政治')">
+                                <div class="subject-card-icon"><el-icon v-if="selectionForm.optionalSelect.includes('政治')"><check /></el-icon></div>
+                                <div class="subject-card-content">
+                                    <span class="subject-name">政治</span>
+                                    <span class="subject-desc">社会科学、法学类专业推荐科目</span>
+                                </div>
+                            </div>
+                            <div class="subject-card geography" :class="{ 'is-active': selectionForm.optionalSelect.includes('地理') }" @click="toggleOptional('地理')">
+                                <div class="subject-card-icon"><el-icon v-if="selectionForm.optionalSelect.includes('地理')"><check /></el-icon></div>
+                                <div class="subject-card-content">
+                                    <span class="subject-name">地理</span>
+                                    <span class="subject-desc">文理兼修，地理、地质类专业必选</span>
+                                </div>
+                            </div>
+                            <div class="subject-card chemistry" :class="{ 'is-active': selectionForm.optionalSelect.includes('化学') }" @click="toggleOptional('化学')">
+                                <div class="subject-card-icon"><el-icon v-if="selectionForm.optionalSelect.includes('化学')"><check /></el-icon></div>
+                                <div class="subject-card-content">
+                                    <span class="subject-name">化学</span>
+                                    <span class="subject-desc">医学、化工、材料类专业必选科目</span>
+                                </div>
+                            </div>
+                            <div class="subject-card biology" :class="{ 'is-active': selectionForm.optionalSelect.includes('生物') }" @click="toggleOptional('生物')">
+                                <div class="subject-card-icon"><el-icon v-if="selectionForm.optionalSelect.includes('生物')"><check /></el-icon></div>
+                                <div class="subject-card-content">
+                                    <span class="subject-name">生物</span>
+                                    <span class="subject-desc">医学、生物、农学类专业必选科目</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="section-desc">默认四门都可选，取消勾选可限制学生可选科目范围</p>
+
+                        <!-- 3. 组合限制设置 -->
+                        <div class="section-title">3. 组合限制设置（可选）</div>
+                        <div class="section-desc">可限制某些科目组合是否允许选择，默认全部12种组合都允许</div>
+                        
+                        <div class="combination-table-container">
+                            <div class="combination-header">
+                                <div class="col-name">组合名称</div>
+                                <div class="col-subjects">科目组合</div>
+                                <div class="col-status">状态</div>
+                            </div>
+                            <div v-for="(comb, index) in generatedCombinations" :key="index" class="combination-row">
+                                <div class="col-name">{{ comb.name }}</div>
+                                <div class="col-subjects">
+                                    <el-tag v-for="sub in comb.subjects" :key="sub" size="small" :type="getTagType(sub)" effect="light">{{ sub }}</el-tag>
+                                </div>
+                                <div class="col-status">
+                                    <el-switch v-model="comb.enabled" size="small" />
+                                </div>
+                            </div>
+                            <div style="padding: 15px; text-align: center; border-top: 1px solid #ebeef5;">
+                                <el-button link type="primary">查看更多组合 (共{{ generatedCombinations.length }}种) <el-icon><arrow-down /></el-icon></el-button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 其他设置已移除 -->
+                </el-form>
+
+                <div class="footer-actions">
+                    <el-button @click="goBack" plain type="primary">返回列表</el-button>
+                    <el-button type="warning" @click="saveAsDraft" size="large" style="width: 120px;">保存草稿</el-button>
+                    <el-button type="primary" @click="submitForm" size="large" style="width: 150px;">保存发布</el-button>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 自定义确认弹窗 -->
+        <div v-if="modal.visible" class="custom-modal-mask" @click.self="modal.visible = false">
+            <div class="custom-modal-container">
+                <div class="custom-modal-header">
+                    <span class="custom-modal-title">{{ modal.title }}</span>
+                    <span class="custom-modal-close" @click="modal.visible = false">X</span>
+                </div>
+                <div class="custom-modal-content">
+                    <div style="display: flex; align-items: flex-start; gap: 12px;">
+                        <div style="color: #e6a23c; font-size: 24px; line-height: 1;">!</div>
+                        <div>{{ modal.message }}</div>
+                    </div>
+                </div>
+                <div class="custom-modal-footer">
+                    <el-button @click="modal.visible = false">取 消</el-button>
+                    <el-button type="primary" @click="modal.onConfirm">确 定</el-button>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, computed, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                const isEdit = ref(false);
+                const selectionFormRef = ref(null);
+                const fileList = ref([]);
+                
+                // 弹窗状态
+                const modal = reactive({
+                    visible: false,
+                    title: '',
+                    message: '',
+                    onConfirm: () => {}
+                });
+
+                const selectionForm = reactive({
+                    id: null,
+                    campus: '东校区',
+                    name: '',
+                    semester: '2025-2026-2',
+                    grade: '高一',
+                    timeRange: [],
+                    description: '',
+                    mustSelect: ['物理', '历史'],
+                    optionalSelect: ['政治', '地理', '化学', '生物'],
+                    allowModify: true,
+                    publishStatus: 'published',
+                    status: '未发布'
+                });
+
+                // 动态生成组合逻辑
+                const generatedCombinations = computed(() => {
+                    const combinations = [];
+                    const mustSubjects = selectionForm.mustSelect;
+                    const optionalSubjects = selectionForm.optionalSelect;
+
+                    // 只有当至少有一个必选和至少两个任选时才生成
+                    if (mustSubjects.length > 0 && optionalSubjects.length >= 2) {
+                        // 1 * (n choose 2)
+                        for (const must of mustSubjects) {
+                            for (let i = 0; i < optionalSubjects.length; i++) {
+                                for (let j = i + 1; j < optionalSubjects.length; j++) {
+                                    const subjects = [must, optionalSubjects[i], optionalSubjects[j]];
+                                    combinations.push({
+                                        name: subjects.map(s => s.charAt(0)).join(''), // 取首字母作为简称，如“物化生”
+                                        subjects: subjects,
+                                        selected: false,
+                                        enabled: true
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 根据需求修正名称逻辑，例如 物理+化学+生物 -> 物化生
+                    combinations.forEach(c => {
+                        c.name = c.subjects.map(s => s.substring(0, 1)).join('');
+                    });
+
+                    return combinations;
+                });
+
+                const toggleMust = (subject) => {
+                    if (!canEditCombination.value) return;
+                    const index = selectionForm.mustSelect.indexOf(subject);
+                    if (index > -1) {
+                        selectionForm.mustSelect.splice(index, 1);
+                    } else {
+                        selectionForm.mustSelect.push(subject);
+                    }
+                };
+
+                const toggleOptional = (subject) => {
+                    if (!canEditCombination.value) return;
+                    const index = selectionForm.optionalSelect.indexOf(subject);
+                    if (index > -1) {
+                        selectionForm.optionalSelect.splice(index, 1);
+                    } else {
+                        selectionForm.optionalSelect.push(subject);
+                    }
+                };
+
+                const getTagType = (subject) => {
+                    const map = {
+                        '物理': '',
+                        '历史': 'warning',
+                        '政治': 'success',
+                        '地理': 'info',
+                        '化学': 'danger',
+                        '生物': 'danger'
+                    };
+                    return map[subject] || '';
+                };
+
+                const handleRemove = (file, uploadFiles) => {
+                    console.log(file, uploadFiles);
+                };
+
+                const handlePreview = (uploadFile) => {
+                    console.log(uploadFile);
+                };
+
+                const rules = {
+                    campus: [{ required: true, message: '请选择校区', trigger: 'change' }],
+                    name: [
+                        { required: true, message: '请输入选科名称', trigger: 'blur' },
+                        { max: 30, message: '长度不能超过 30 个字符', trigger: 'blur' }
+                    ],
+                    semester: [{ required: true, message: '请选择学期', trigger: 'change' }],
+                    grade: [{ required: true, message: '请选择年级', trigger: 'change' }],
+                    timeRange: [{ required: true, message: '请选择选科起止时间', trigger: 'change' }],
+                    description: [
+                        { required: true, message: '请输入选科说明', trigger: 'blur' },
+                        { max: 200, message: '长度不能超过 200 个字符', trigger: 'blur' }
+                    ]
+                };
+
+                const canEditCombination = computed(() => {
+                    return selectionForm.status === '未发布' || selectionForm.status === '待开始';
+                });
+
+                onMounted(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    const id = params.get('id');
+                    if (id) {
+                        isEdit.value = true;
+                        // 模拟加载数据
+                        selectionForm.id = id;
+                        selectionForm.campus = '东校区';
+                        selectionForm.name = '2025级高一年级期末选科确认';
+                        selectionForm.timeRange = ['2026-03-30 00:00', '2026-04-10 23:59'];
+                        selectionForm.description = '请各位同学根据自身情况慎重选择。';
+                        // 模拟状态
+                        selectionForm.status = id == '1' ? '进行中' : '未发布';
+                    }
+                });
+
+                const goBack = () => {
+                    window.location.href = 'index.html';
+                };
+
+                const saveAsDraft = () => {
+                    selectionFormRef.value.validate((valid) => {
+                        if (valid) {
+                            selectionForm.status = '未发布';
+                            ElementPlus.ElMessage.success('保存成功（未发布）');
+                            setTimeout(() => {
+                                goBack();
+                            }, 1000);
+                        }
+                    });
+                };
+
+                const submitForm = () => {
+                    selectionFormRef.value.validate((valid) => {
+                        if (valid) {
+                            modal.title = '发布确认';
+                            modal.message = `确定要保存并发布选科任务“${selectionForm.name}”吗？发布后对应年级的学生将可查看并进行选科。`;
+                            modal.onConfirm = () => {
+                                modal.visible = false;
+                                ElementPlus.ElMessage.success('保存并发布成功');
+                                setTimeout(() => {
+                                    goBack();
+                                }, 1000);
+                            };
+                            modal.visible = true;
+                        }
+                    });
+                };
+
+                return {
+                    isEdit,
+                    selectionForm,
+                    selectionFormRef,
+                    fileList,
+                    rules,
+                    canEditCombination,
+                    generatedCombinations,
+                    toggleMust,
+                    toggleOptional,
+                    getTagType,
+                    handleRemove,
+                    handlePreview,
+                    goBack,
+                    saveAsDraft,
+                    submitForm,
+                    modal
+                };
+            }
+        }).use(ElementPlus, { locale: ElementPlusLocaleZhCn }).mount('#app');
+    </script>
+</body>
+</html>
