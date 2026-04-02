@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="vibe-project-id" content="[d5a9becb-d6a9-451b-8ebe-ab12269219c3]">
+    <title>智慧校园 - 首页</title>
+    <!-- Vant CSS -->
+    <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@4/lib/index.css" />
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Vant JS -->
+    <script src="https://fastly.jsdelivr.net/npm/vant@4/lib/vant.min.js"></script>
+    <style>
+        body { background-color: #f7f8fa; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        .app-container { padding-bottom: calc(60px + constant(safe-area-inset-bottom)); padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+        
+        /* 头部样式优化 - 使用渐变蓝色 */
+        .app-header { background: linear-gradient(135deg, #1989fa 0%, #3a9dfe 100%); padding: 14px 0; text-align: center; font-size: 18px; font-weight: 600; color: #fff; box-shadow: 0 2px 10px rgba(25, 137, 250, 0.2); }
+        
+        .user-info-section { padding: 12px 16px; background: #fff; margin-bottom: 8px; }
+        .child-name-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; color: #1989fa; font-size: 13px; margin-bottom: 4px; font-weight: 500; }
+        .greeting { font-size: 14px; color: #323233; font-weight: 600; line-height: 1.2; display: flex; align-items: baseline; gap: 8px; }
+        .greeting-quote { font-size: 12px; color: #969799; font-weight: normal; }
+        
+        /* Banner 优化 - 使用更现代的视觉 */
+        .banner-card { margin: 4px 16px 16px; background: linear-gradient(135deg, #4b5cc4 0%, #3a9dfe 100%); height: 160px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; box-shadow: 0 8px 20px rgba(75, 92, 196, 0.15); position: relative; overflow: hidden; }
+        .banner-card::after { content: ""; position: absolute; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; top: -100px; right: -50px; }
+        .banner-text-1 { font-size: 28px; font-weight: 800; margin-bottom: 10px; letter-spacing: 4px; z-index: 1; }
+        .banner-text-2 { font-size: 24px; font-weight: 600; opacity: 0.9; letter-spacing: 2px; z-index: 1; }
+
+        .menu-grid { padding: 8px 16px 16px; background: #fff; border-radius: 16px; margin: 0 16px 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+        .menu-item { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0; transition: transform 0.2s; }
+        .menu-item:active { transform: scale(0.95); }
+        .menu-icon-circle { width: 48px; height: 48px; background: #f0f7ff; border-radius: 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; color: #1989fa; }
+        .menu-label { font-size: 13px; color: #323233; font-weight: 500; }
+
+        .section-card { margin: 0 16px 16px; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+        .notice-section { padding: 16px; display: flex; align-items: center; justify-content: space-between; }
+        .notice-label-group { display: flex; flex-direction: column; align-items: flex-start; margin-right: 12px; font-weight: 800; color: #1989fa; font-size: 15px; border-right: 2px solid #f2f3f5; padding-right: 12px; line-height: 1.2; }
+        .notice-content { flex: 1; font-size: 13px; color: #323233; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        .notice-tag-new { color: #ee0a24; font-weight: bold; margin-left: 6px; font-size: 11px; background: #fff0f0; padding: 1px 4px; border-radius: 4px; }
+
+        .announcement-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+        .announcement-title { font-size: 15px; color: #323233; font-weight: 600; padding-right: 20px; }
+        .announcement-time { font-size: 12px; color: #969799; background: #f7f8fa; padding: 4px 8px; border-radius: 6px; width: fit-content; }
+        .announcement-card .van-icon-arrow { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #c8c9cc; }
+
+        .todo-section-header { padding: 4px 16px 12px; font-size: 17px; font-weight: 700; color: #323233; }
+        .todo-tabs { padding: 8px 16px 16px; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+        .todo-tabs::-webkit-scrollbar { display: none; }
+        .todo-tab-item { padding: 6px 16px; border-radius: 20px; background: #fff; color: #646566; font-size: 13px; font-weight: 500; box-shadow: 0 2px 8px rgba(0,0,0,0.04); position: relative; white-space: nowrap; }
+        .todo-tab-item.active { background: #1989fa; color: #fff; box-shadow: 0 4px 12px rgba(25, 137, 250, 0.2); }
+        .todo-badge { position: absolute; top: -8px; right: -4px; background: #ee0a24; color: #fff; border-radius: 10px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 11px; border: 2px solid #fff; padding: 0 2px; z-index: 2000; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        .task-list-card { margin: 0 16px 12px; padding: 18px; background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); transition: transform 0.2s; }
+        .task-list-card:active { transform: scale(0.98); }
+        .task-list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .task-school-name { font-size: 14px; color: #323233; font-weight: 600; }
+        .task-date { font-size: 12px; color: #969799; }
+        .task-desc { font-size: 13px; color: #646566; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.6; }
+
+        .van-tabbar { box-shadow: 0 -2px 10px rgba(0,0,0,0.05); height: 54px; }
+        .van-tabbar-item__icon { font-size: 22px; }
+        
+        /* 图标模拟色彩 */
+        .icon-pay { background-color: #fff4e5; color: #ff9900; }
+        .icon-vote { background-color: #eef7fe; color: #1989fa; }
+        .icon-table { background-color: #f0f9eb; color: #67c23a; }
+        .icon-help { background-color: #fdf6ec; color: #e6a23c; }
+        /* 轮播样式 */
+        .notice-swipe { height: 80px; }
+        .notice-swipe-item { height: 80px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- 头部导航 -->
+            <div class="app-header">智慧校园</div>
+
+            <!-- 用户信息 -->
+        <div class="user-info-section">
+            <div class="child-name-row">
+                <van-icon name="manager" />
+                <span>孩子姓名</span>
+                <van-icon name="exchange" size="12" style="color: #c8c9cc;" />
+            </div>
+            <div class="greeting">
+                <span>上午好！李梅家长</span>
+                <span class="greeting-quote">生活原本沉闷，跑起来就有风。</span>
+            </div>
+        </div>
+
+            <!-- Banner -->
+            <div class="banner-card">
+                <div class="banner-text-1">文明勤奋</div>
+                <div class="banner-text-2">求实创新</div>
+            </div>
+
+            <!-- 金刚区菜单 -->
+            <div class="menu-grid">
+                <van-row>
+                    <van-col span="6" v-for="(menu, index) in topMenus" :key="index">
+                        <div class="menu-item" @click="handleMenuClick(menu)">
+                            <div class="menu-icon-circle" :class="menu.iconClass">
+                                <van-icon :name="menu.icon" size="24" />
+                            </div>
+                            <span class="menu-label">{{ menu.label }}</span>
+                        </div>
+                    </van-col>
+                </van-row>
+                <van-row style="margin-top: 8px;">
+                    <van-col span="6" v-for="(menu, index) in bottomMenus" :key="index">
+                        <div class="menu-item">
+                            <div class="menu-icon-circle" :class="menu.iconClass">
+                                <van-icon :name="menu.icon" size="24" />
+                            </div>
+                            <span class="menu-label">{{ menu.label }}</span>
+                        </div>
+                    </van-col>
+                </van-row>
+            </div>
+
+            <!-- 公示公告 -->
+            <div class="section-card">
+                <div class="notice-section" @click="vant.showToast('查看公告详情')">
+                    <div class="notice-label-group">
+                        <span>公示</span>
+                        <span>公告</span>
+                    </div>
+                    <div class="notice-content">
+                        【公示】关于2025年春季学期教材选用的公示...
+                        <span class="notice-tag-new">new</span>
+                    </div>
+                    <van-icon name="arrow" color="#c8c9cc" />
+                </div>
+            </div>
+
+            <!-- 轮播通知区域 -->
+            <div class="section-card">
+                <van-swipe class="notice-swipe" :autoplay="3000" :show-indicators="true">
+                    <!-- 选科任务 -->
+                    <van-swipe-item v-for="task in activeSelections" :key="'task-' + task.id" class="notice-swipe-item" @click="goToSelection(task)">
+                        <div class="announcement-card" style="padding: 12px 16px;">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
+                                <van-tag type="primary" size="small">进行中</van-tag>
+                                <div class="announcement-title" style="margin-bottom: 0; font-size: 14px;">{{ task.name }}</div>
+                            </div>
+                            <div class="announcement-time" style="padding: 2px 6px;">时间：{{ task.startTime }} 至 {{ task.endTime }}</div>
+                            <van-icon name="arrow" />
+                        </div>
+                    </van-swipe-item>
+                    <!-- 普通通知 -->
+                    <van-swipe-item class="notice-swipe-item" @click="vant.showToast('查看通知详情')">
+                        <div class="announcement-card" style="padding: 12px 16px;">
+                            <div class="announcement-title" style="font-size: 14px; margin-bottom: 2px;">2024-2025学年困难生补助申请通知</div>
+                            <div class="announcement-time" style="padding: 2px 6px;">申请时间：2025-07-25 至 2025-09-31</div>
+                            <van-icon name="arrow" />
+                        </div>
+                    </van-swipe-item>
+                </van-swipe>
+            </div>
+
+            <!-- 待办事项 -->
+            <div class="todo-section-header">待办事项</div>
+            <div class="todo-tabs">
+                <div class="todo-tab-item active">家校通知</div>
+                <div class="todo-tab-item">
+                    问卷 <span class="todo-badge">1</span>
+                </div>
+                <div class="todo-tab-item">校园待办</div>
+                <div class="todo-tab-item">评价</div>
+                <van-icon name="arrow" color="#c8c9cc" style="margin-left: auto;" />
+            </div>
+
+            <!-- 任务列表 -->
+            <div v-for="i in 2" :key="i" class="task-list-card" @click="vant.showToast('查看通知详情')">
+                <div class="task-list-header">
+                    <span class="task-school-name">福建师范大学附属中学</span>
+                    <span class="task-date">2021-12-{{ 21-i }}</span>
+                </div>
+                <div class="task-desc">
+                    关于学生接种疫苗的通知：请各位家长根据社区安排，及时带孩子前往指定地点完成加强针接种。
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <van-tabbar v-model="activeTab" active-color="#1989fa" inactive-color="#969799">
+            <van-tabbar-item icon="wap-home">首页</van-tabbar-item>
+            <van-tabbar-item icon="apps-o">校园</van-tabbar-item>
+            <van-tabbar-item icon="friends-o">班级圈</van-tabbar-item>
+            <van-tabbar-item icon="user-o">我的</van-tabbar-item>
+        </van-tabbar>
+    </div>
+
+    <script>
+        const { createApp, ref, computed } = Vue;
+
+        createApp({
+            setup() {
+                const activeTab = ref(0);
+                
+                const selectionList = [
+                    {
+                        id: 1,
+                        name: '2025级高一年级期末正式选科',
+                        status: '进行中',
+                        startTime: '2026-03-30 00:00',
+                        endTime: '2026-04-10 23:59',
+                    }
+                ];
+
+                const activeSelections = computed(() => {
+                    return selectionList.filter(t => t.status === '进行中');
+                });
+
+                const goToSelection = (task) => {
+                    window.location.href = `student_selection.html?id=${task.id}`;
+                };
+
+                const topMenus = [
+                    { label: '学费缴纳', icon: 'card', iconClass: 'icon-pay' },
+                    { label: '选科管理', icon: 'records', iconClass: 'icon-vote', link: 'student_task_list.html' },
+                    { label: '课程表', icon: 'notes', iconClass: 'icon-table' },
+                    { label: '困难生申请', icon: 'shield-check', iconClass: 'icon-help' }
+                ];
+
+                const bottomMenus = [
+                    { label: '问卷', icon: 'edit', iconClass: 'icon-vote' },
+                    { label: '钱包消费', icon: 'gold-coin', iconClass: 'icon-pay' },
+                    { label: '更多', icon: 'apps-o', iconClass: 'icon-table' }
+                ];
+
+                const handleMenuClick = (menu) => {
+                    if (menu.link) {
+                        window.location.href = menu.link;
+                    } else {
+                        vant.showToast('功能开发中');
+                    }
+                };
+
+                return {
+                    activeTab,
+                    activeSelections,
+                    goToSelection,
+                    topMenus,
+                    bottomMenus,
+                    handleMenuClick
+                };
+            }
+        }).use(vant).mount('#app');
+    </script>
+</body>
+</html>

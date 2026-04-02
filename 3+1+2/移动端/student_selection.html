@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="vibe-project-id" content="[d5a9becb-d6a9-451b-8ebe-ab12269219c3]">
     <title>学生选科 - 校园云助手</title>
     <!-- Vant CSS -->
     <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@4/lib/index.css" />
@@ -13,31 +14,38 @@
     <style>
         body { background-color: #f7f8fa; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
         .container { padding-bottom: calc(80px + constant(safe-area-inset-bottom)); padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-        .selection-card { margin: 16px; border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+        
+        /* 导航栏风格统一 - 蓝色渐变 */
+        .van-nav-bar { background: linear-gradient(135deg, #1989fa 0%, #3a9dfe 100%); }
+        .van-nav-bar__title, .van-nav-bar__text, .van-nav-bar .van-icon { color: #fff !important; }
+        .van-nav-bar__arrow { color: #fff !important; }
+
+        .selection-card { margin: 16px; border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 4px 16px rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.02); }
         .selection-header { padding: 20px; border-bottom: 1px solid #f2f3f5; }
-        .selection-title { font-size: 18px; font-weight: 600; color: #323233; margin-bottom: 8px; line-height: 1.4; }
-        .selection-info { font-size: 13px; color: #646566; line-height: 1.6; display: flex; align-items: center; }
-        .selection-info .van-icon { margin-right: 6px; font-size: 14px; }
+        .selection-title { font-size: 18px; font-weight: 700; color: #323233; margin-bottom: 10px; line-height: 1.4; }
+        .selection-info { font-size: 13px; color: #646566; line-height: 1.6; display: flex; align-items: center; font-weight: 500; }
+        .selection-info .van-icon { margin-right: 8px; font-size: 15px; color: #1989fa; }
         .selection-content { padding: 20px; }
         .subject-group { margin-bottom: 24px; }
-        .group-title { font-size: 15px; font-weight: 600; color: #323233; margin-bottom: 16px; display: flex; align-items: center; }
+        .group-title { font-size: 15px; font-weight: 700; color: #323233; margin-bottom: 16px; display: flex; align-items: center; }
         .group-title::before { content: ""; width: 4px; height: 16px; background: #1989fa; border-radius: 2px; margin-right: 8px; }
         .subject-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .subject-item-box { 
             position: relative;
             background: #f7f8fa; 
-            padding: 12px; 
-            border-radius: 12px; 
+            padding: 14px 12px; 
+            border-radius: 14px; 
             border: 1.5px solid transparent;
             transition: all 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 48px;
+            min-height: 52px;
         }
         .subject-item-box.is-checked {
             background: #eef7fe;
             border-color: #1989fa;
+            box-shadow: 0 2px 8px rgba(25, 137, 250, 0.1);
         }
         .subject-item-box .van-radio, .subject-item-box .van-checkbox {
             width: 100%;
@@ -51,20 +59,21 @@
             padding: 12px 16px; 
             padding-bottom: calc(12px + constant(safe-area-inset-bottom)); 
             padding-bottom: calc(12px + env(safe-area-inset-bottom));
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.05); 
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.05); 
             z-index: 100;
         }
         .desc-box {
-            margin-top: 12px;
+            margin-top: 14px;
             background: #fffbe6;
             color: #ed6a0c;
             padding: 12px 16px;
-            border-radius: 10px;
+            border-radius: 12px;
             font-size: 12px;
             line-height: 1.6;
-            border: 1px solid rgba(237, 106, 12, 0.1);
+            border: 1px solid rgba(237, 106, 12, 0.15);
+            font-weight: 500;
         }
     </style>
 </head>

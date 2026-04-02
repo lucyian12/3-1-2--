@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="vibe-project-id" content="[d5a9becb-d6a9-451b-8ebe-ab12269219c3]">
     <title>选科任务列表 - 校园云助手</title>
     <!-- Vant CSS -->
     <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@4/lib/index.css" />
@@ -13,6 +14,12 @@
     <style>
         body { background-color: #f7f8fa; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
         .container { padding: 12px 16px; padding-bottom: calc(20px + constant(safe-area-inset-bottom)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+        
+        /* 导航栏风格统一 - 蓝色渐变 */
+        .van-nav-bar { background: linear-gradient(135deg, #1989fa 0%, #3a9dfe 100%); }
+        .van-nav-bar__title, .van-nav-bar__text, .van-nav-bar .van-icon { color: #fff !important; }
+        .van-nav-bar__arrow { color: #fff !important; }
+
         .task-card {
             background: #fff;
             border-radius: 16px;
@@ -21,10 +28,11 @@
             box-shadow: 0 4px 16px rgba(0,0,0,0.04);
             position: relative;
             transition: transform 0.2s, background-color 0.2s;
+            border: 1px solid rgba(0,0,0,0.02);
         }
         .task-card:active {
             transform: scale(0.98);
-            background-color: #f2f3f5;
+            background-color: #f9f9fb;
         }
         .task-header {
             display: flex;
@@ -34,17 +42,17 @@
         }
         .task-title {
             font-size: 17px;
-            font-weight: 600;
+            font-weight: 700;
             color: #323233;
             flex: 1;
             margin-right: 12px;
-            line-height: 1.5;
+            line-height: 1.4;
         }
         .task-time-group {
-            background: #f8f9fc;
-            padding: 12px;
-            border-radius: 8px;
-            margin-top: 12px;
+            background: #f7f8fa;
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-top: 14px;
         }
         .task-time {
             font-size: 13px;
@@ -52,54 +60,58 @@
             margin-bottom: 6px;
             display: flex;
             align-items: center;
+            font-weight: 500;
         }
         .task-time:last-child { margin-bottom: 0; }
         .task-time .van-icon {
-            margin-right: 6px;
-            font-size: 14px;
-            color: #969799;
+            margin-right: 8px;
+            font-size: 15px;
+            color: #1989fa;
         }
         .my-selection-box {
             background: linear-gradient(135deg, #f0f9eb 0%, #e1f3d8 100%);
-            border-radius: 10px;
-            padding: 12px 16px;
+            border-radius: 12px;
+            padding: 14px 16px;
             margin-top: 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            border: 1px solid rgba(103, 194, 58, 0.2);
+            border: 1px solid rgba(103, 194, 58, 0.15);
+            box-shadow: 0 2px 8px rgba(103, 194, 58, 0.1);
         }
         .my-selection-label {
             font-size: 13px;
             color: #529b2e;
-            font-weight: 500;
+            font-weight: 600;
         }
         .my-selection-value {
             font-size: 15px;
             color: #529b2e;
-            font-weight: bold;
+            font-weight: 800;
         }
         .not-selected {
             background: linear-gradient(135deg, #fef0f0 0%, #fde2e2 100%);
-            border: 1px solid rgba(245, 108, 108, 0.2);
+            border: 1px solid rgba(245, 108, 108, 0.15);
+            box-shadow: 0 2px 8px rgba(245, 108, 108, 0.1);
         }
         .not-selected-label {
             color: #f56c6c;
             font-size: 13px;
-            font-weight: 500;
+            font-weight: 600;
         }
         .status-badge {
             font-size: 11px;
             font-weight: bold;
             padding: 2px 8px;
-            border-radius: 4px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         }
     </style>
 </head>
 <body>
     <div id="app">
         <!-- 导航栏 -->
-        <van-nav-bar title="选科管理" fixed placeholder></van-nav-bar>
+        <van-nav-bar title="选科管理" left-arrow @click-left="goHome" fixed placeholder></van-nav-bar>
 
         <div class="container">
             <!-- 选科列表 -->
@@ -208,11 +220,16 @@
                     window.location.href = `student_selection.html?id=${task.id}`;
                 };
 
+                const goHome = () => {
+                    window.location.href = 'index.html';
+                };
+
                 return {
                     tasks,
                     sortedTasks,
                     getStatusType,
-                    goToDetail
+                    goToDetail,
+                    goHome
                 };
             }
         }).use(vant).mount('#app');

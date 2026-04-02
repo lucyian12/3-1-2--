@@ -1,0 +1,9 @@
+node_modules
+.DS_Store
+*.log
+.vscode
+.idea
+.git
+# 排除大型附件预览图或缓存
+*.tmp
+*.bak
